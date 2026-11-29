@@ -180,6 +180,9 @@ CASES = [
     ], "pose_print_python receives Pose2D(x=0.50, y=0.00, theta=0.00, frame_id=map)"),
     # 部品の位置関係: map → odom → base0 → pantilt0 → camera0
     TRANSFORMATIONS_CASE,
+    # 条件付きデータフロー (juiz 0.6.0 から)。1 m 走るごとに hint が relocalize0 へ apply され、
+    # relocalize0 (run_on: updated) の結果が integrate0 の correction へ apply されて推定位置が直る
+    ("relocalization.conf", [], ["odometry: hint", "relocalize: hint", "odometry: corrected"]),
 ]
 
 # 型の合わない接続 (Twist2D を Pose2D の引数へ) を書いた設定ファイル。juiz は起動せずにエラーで終わる

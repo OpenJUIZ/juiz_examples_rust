@@ -574,6 +574,43 @@ juiz container list --long
 地図の System を止めると、ロボットの System は `timeout` (3 秒) の後に写しを消し、`transform list --long` が `(remote: lost)` になります。`map` を基準に読むと「つながらない」エラーになりますが、`odom` を基準にした読み書きはそのまま続けられます。地図の System を起動し直すと、自動で写しが戻ります。
 管理画面 (`http://127.0.0.1:8001/ui`) の「変換木」では、写しが破線と「写し」の印で表示されます。
 
+### 条件付きデータフロー: 走った距離ごとに自己位置を直す
+
+**juiz 0.6.0 から**使えます。オドメトリで走った距離を積算し、1 m 走るたびに自己位置を直します (`component/relocalization/src/lib.rs`)。
+本物のセンサの代わりに、ファイルの中の模擬的な世界 (本当の位置) を使います。推定位置には向きの誤差が乗るので、走るほどずれていき、それを直します。
+
+```text
+integrate0 (odometry0 の ContainerProcess、10 Hz) -> Pose2D?
+    1 m 走った周期だけ、今の推定位置 (hint) を返す。ほかの周期は値なし
+  --apply--> relocalize0 の引数 hint
+relocalize0 (2 Hz、run_on: updated) -> Pose2D
+    hint が届いた周期だけ動き、本当の位置を返す (衛星測位やカメラの代わり)
+  --apply--> integrate0 の引数 correction (次の周期で推定位置を直す)
+```
+
+使っている仕組みは 3 つです。
+
+- **apply 接続** (`connection_type: Apply`): 上流の出力を下流の引数に入れるだけで、下流は実行しません。integrate0 の EC は relocalize0 の処理を待ちません。
+- **値なし**: `odometry_integrate` は戻り値を `JuizResult<Option<Pose2D>>` にして、1 m に届かない周期は `Ok(None)` を返します。 値なしの周期は、apply の先に何も送られません。
+- **`run_on: updated`**: relocalize0 は 2 Hz の周期のうち、新しい hint が届いた周期だけ動きます。
+
+```sh
+cargo build
+juiz -f relocalization.conf -d
+```
+
+```text
+odometry: hint (0.96, 0.23)
+relocalize: hint (0.96, 0.23) -> (1.02, 0.21)
+odometry: corrected (1.01, 0.26) -> (1.02, 0.21)
+odometry: hint (1.77, 0.77)
+relocalize: hint (1.77, 0.77) -> (1.84, 0.78)
+odometry: corrected (1.80, 0.81) -> (1.84, 0.78)
+```
+
+apply で入れた値は、次の値が来るまで引数に残ります。サンプルは前に使った補正を覚えておき、同じ補正を 2 度使わないようにしています。
+詳しくは公式サイトの [条件付きデータフロー](https://openjuiz.github.io/ja/guides/conditional-dataflow/) を見てください。
+
 ### OpenCV: juiz_opencv (任意)
 
 カメラ画像の取得・表示・保存を行うサンプルです。OpenCV (と libclang) のインストールが必要なので、`cargo build` の対象からは外しています。
