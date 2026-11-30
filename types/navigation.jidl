@@ -1,0 +1,18 @@
+// 接続の case のサンプル (navigation_action) の型 (juiz 0.7.0 から)。
+// Rust と Python のサンプルリポジトリの types/navigation.jidl は同じ中身にしておく。
+namespace examples.navigation;
+
+import idl "geometry.jidl";
+
+/** 自己位置を合わせ直す。hint は今の推定位置 */
+record Relocalize {
+  examples.geometry.Pose2D hint;
+}
+
+/** 止まって待つ */
+record Hold {
+  string reason = "";
+}
+
+/** 次にすること。null は「何もしない」(値なし) */
+union Action { null, Relocalize, Hold };

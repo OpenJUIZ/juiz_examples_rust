@@ -183,6 +183,10 @@ CASES = [
     # 条件付きデータフロー (juiz 0.6.0 から)。1 m 走るごとに hint が relocalize0 へ apply され、
     # relocalize0 (run_on: updated) の結果が integrate0 の correction へ apply されて推定位置が直る
     ("relocalization.conf", [], ["odometry: hint", "relocalize: hint", "odometry: corrected"]),
+    # 接続の case (juiz 0.7.0 から)。patrol0 の結果 (union { null, Relocalize, Hold }) の枝ごとに、
+    # Relocalize は relocalize0、Hold は hold0 だけが動く
+    ("navigation_action.conf", [], ["patrol: relocalize", "relocalize_action: hint", "patrol: blocked",
+                                    "hold_action: obstacle ahead"]),
 ]
 
 # 型の合わない接続 (Twist2D を Pose2D の引数へ) を書いた設定ファイル。juiz は起動せずにエラーで終わる
