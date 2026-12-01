@@ -662,6 +662,74 @@ relocalize_action: hint (1.80, 0.74)
 CLI で作るときは `juiz connection create ... --case examples.navigation.Hold` です。
 詳しくは公式サイトの [条件付きデータフロー](https://openjuiz.github.io/ja/guides/conditional-dataflow/) を見てください。
 
+### Composite の match: 結果の種類ごとに次に呼ぶ子を選ぶ
+
+**juiz 0.8.0 から**使えます。上の `navigation_action.conf` の接続の `case` を、1 つの Composite の中の分岐にした版です (`navigation_match.conf`)。Process のコードは同じものを使います。
+
+```text
+patrol_dispatch(cc{robot}, twist, dt, interval) -> string?
+  match on patrol_step(cc.robot)          -> Action? (= union { null, Relocalize, Hold })
+    case Relocalize as r: relocalize_action(hint = r)
+    case Hold as h:       hold_action(hold = h)
+    (null の枝は書いていない → この周期の結果は null)
+```
+
+- `on` の子の結果 (レコードの union) の枝を見て、当てはまる `case` の `then` だけを評価します。選ばなかった枝の子は呼びません。
+- `as` で包みを外した中身 (レコード) に名前を付け、`then` の中の引数に `{ ref: <名前> }` で渡します。
+- 書いていない枝 (ここでは null) のときは、Composite の結果が null になります。そのため結果の型は省略可能 (`string?`) になり、外側の接続から見ると値なしです。
+- 接続の `case` と違って、枝を選んで子を呼ぶところまでが 1 回の call (EC の 1 周期) の中で済みます。子の Process のインスタンスも接続も作りません。
+
+```yaml
+composites:
+  - type_name: patrol_dispatch
+    containers:
+      robot: patrol
+    body:
+      match:
+        on: { process: patrol_step, container: robot }
+        cases:
+          - case: examples.navigation.Relocalize
+            as: r
+            then:
+              process: relocalize_action
+              args:
+                hint: { ref: r }
+          - case: examples.navigation.Hold
+            as: h
+            then:
+              process: hold_action
+              args:
+                hold: { ref: h }
+```
+
+```sh
+cargo build
+juiz -f navigation_match.conf -d
+```
+
+```text
+patrol: relocalize at (0.98, 0.19)
+relocalize_action: hint (0.98, 0.19)
+patrol: blocked at step 30
+hold_action: obstacle ahead (step 30)
+```
+
+`juiz container-process list --long` には式の木が出ます。
+
+```text
+    match
+    ├─ on: patrol_step [robot: patrol]
+    │  ├─ dt = $dt
+    │  ├─ interval = $interval
+    │  └─ twist = $twist
+    ├─ case Relocalize as r: relocalize_action
+    │  └─ hint = &r
+    └─ case Hold as h: hold_action
+       └─ hold = &h
+```
+
+詳しくは公式サイトの [Composition](https://openjuiz.github.io/ja/guides/composition/#match-結果の種類ごとに子を選ぶ) を見てください。
+
 ### OpenCV: juiz_opencv (任意)
 
 カメラ画像の取得・表示・保存を行うサンプルです。OpenCV (と libclang) のインストールが必要なので、`cargo build` の対象からは外しています。
