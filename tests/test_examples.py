@@ -187,6 +187,13 @@ CASES = [
     # Relocalize は relocalize0、Hold は hold0 だけが動く
     ("navigation_action.conf", [], ["patrol: relocalize", "relocalize_action: hint", "patrol: blocked",
                                     "hold_action: obstacle ahead"]),
+    # Composite の match (juiz 0.8.0 から)。patrol_dispatch が patrol_step の結果の枝ごとに子を選んで呼ぶ。
+    # interval 0 で呼ぶとたいてい Relocalize (30 周期ごとの障害物に当たると Hold) の子の戻り値が返る
+    ("navigation_match.conf", [
+        (["container-process", "list", "--long"], "case Relocalize as r: relocalize_action"),
+        (["container-process", "call", f"{BASE}/container_process/dispatch0::patrol_dispatch:patrol_cc0",
+          '{"interval": 0.0}', "-p"], "_action: "),
+    ], ["patrol: relocalize", "relocalize_action: hint", "patrol: blocked", "hold_action: obstacle ahead"]),
 ]
 
 # 型の合わない接続 (Twist2D を Pose2D の引数へ) を書いた設定ファイル。juiz は起動せずにエラーで終わる

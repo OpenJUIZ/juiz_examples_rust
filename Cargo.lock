@@ -653,9 +653,9 @@ dependencies = [
 
 [[package]]
 name = "juiz_idl"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ce34012db0e2176b5221710b2b5c36bead9b03ea750f2bc8b3a81c1fe892c1a"
+checksum = "518f419d519eda8a1a79c468ca7c6fb7ddeb3394e06e55e0fe280b967ce3ea3a"
 dependencies = [
  "base64",
  "clap",
@@ -667,9 +667,9 @@ dependencies = [
 
 [[package]]
 name = "juiz_macro"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7d8887ac0318581ec9348a0aa4bc8be27940838a0eb682d77d6d62a9028d055"
+checksum = "d1fccbd4dcb5c229eb7aee1012c2a1d20b879f0dfba854e9259a9adf3ab14c29"
 dependencies = [
  "anyhow",
  "litrs",
@@ -690,9 +690,9 @@ dependencies = [
 
 [[package]]
 name = "juiz_sdk"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "872f8eca8aa83250fabf7a5113bf12aff4ddf47701af90324068ef7bca8474cf"
+checksum = "dfd8822da79d8b38db685cd468ef1a0081a9a2692582eade80e063dd686fbbba"
 dependencies = [
  "anyhow",
  "base64",
@@ -711,9 +711,9 @@ dependencies = [
 
 [[package]]
 name = "juiz_types"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf5461360447c96ae6d7bc9a2e7fc386b732e7a243443b7fb0705aa3191a7eca"
+checksum = "623726ebb07c1457d899fd11e66611c17a9665d2d9f286e15216e1db4bfcf5da"
 dependencies = [
  "base64",
  "regex",
