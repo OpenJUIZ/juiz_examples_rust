@@ -1,7 +1,7 @@
 # juiz_examples_rust
 
 ロボット・IoT 向けミドルウェア [juiz](https://github.com/sugarsweetrobotics/juiz) の Rust 版サンプル集です。
-juiz 本体は crates.io で公開されている版 ([juiz_sdk](https://crates.io/crates/juiz_sdk) / [juiz_app](https://crates.io/crates/juiz_app) 0.6.0) を使うので、juiz のソースを手元に置かずにビルドして試せます。
+juiz 本体は crates.io で公開されている版 ([juiz_sdk](https://crates.io/crates/juiz_sdk) / [juiz_app](https://crates.io/crates/juiz_app) 0.7.0) を使うので、juiz のソースを手元に置かずにビルドして試せます。
 
 > **自分の部品を新しく作り始めるときは**、サンプルを写す代わりに `juiz pkg create my_robot -b rust` で雛形を作れます (juiz 0.2.6 から)。ビルド・起動・呼び出し・`.juizapp` での配布までそのまま通る形で、SDK の版も `juiz` コマンドと同じ版で書かれます。詳しくは公式サイトの [雛形から始める (juiz pkg)](https://openjuiz.github.io/ja/guides/pkg/) を見てください。
 >
@@ -288,8 +288,8 @@ record Twist2D { double linear = 0.0; double angular = 0.0; }
 > データ型は juiz 0.0.23 から使えます。juiz コマンドと、Python の Process が使う pyjuiz は 0.0.23 以降を入れてください。
 >
 > ```sh
-> cargo install juiz_app --version 0.6.0 --locked
-> pip install pyjuiz==0.6.0
+> cargo install juiz_app --version 0.7.0 --locked
+> pip install pyjuiz==0.7.0
 > ```
 
 Rust の Process [process/pose_move](process/pose_move/src/lib.rs) は、`build.rs` で types/geometry.jidl から作った型をそのまま引数と戻り値に使います。
@@ -611,6 +611,57 @@ odometry: corrected (1.80, 0.81) -> (1.84, 0.78)
 apply で入れた値は、次の値が来るまで引数に残ります。サンプルは前に使った補正を覚えておき、同じ補正を 2 度使わないようにしています。
 詳しくは公式サイトの [条件付きデータフロー](https://openjuiz.github.io/ja/guides/conditional-dataflow/) を見てください。
 
+### 接続の case: 結果の種類ごとに流し先を分ける
+
+**juiz 0.7.0 から**使えます。巡回するロボットが「次にすること」を返し、接続がその種類を見て流し先を選びます (`component/navigation_action/src/lib.rs`)。
+
+結果の型は [types/navigation.jidl](types/navigation.jidl) のレコードの union です。
+
+```text
+record Relocalize { examples.geometry.Pose2D hint; }
+record Hold { string reason = ""; }
+union Action { null, Relocalize, Hold };
+```
+
+Rust では `enum Action { Relocalize(Relocalize), Hold(Hold) }` が生成され、null を含むので戻り値は `JuizResult<Option<Action>>` です。
+
+```text
+patrol0 (robot0 の ContainerProcess、10 Hz) -> Action?
+    1 m 走るごとに Relocalize、模擬的な障害物が前にいる周期は Hold、ほかの周期は None (値なし)
+  --push, case: examples.navigation.Relocalize--> relocalize0 の引数 hint  (Relocalize のときだけ動く)
+  --push, case: examples.navigation.Hold      --> hold0 の引数 hold        (Hold のときだけ動く)
+```
+
+- Process は**どの種類の結果か**を値で返すだけで、どこを動かすかは接続の `case` (枝のレコードの完全名) が決めます。1 つの出口から `case` の違う接続を並べると、パターンマッチになります。
+- `case` の先には、包みを外した中身 (`Relocalize` や `Hold` のレコード) が届きます。受け手の引数は union ではなくレコードにします。
+- 枝が合わない周期と None の周期は、その接続にとって値なしです。push は送らず、下流も実行しません。
+
+```yaml
+connections:
+  - connection_type: Push
+    source: { name: patrol0, type_name: patrol_step, container_name: robot0 }
+    destination: { name: relocalize0, type_name: relocalize_action }
+    arg_name: hint
+    case: examples.navigation.Relocalize
+```
+
+```sh
+cargo build
+juiz -f navigation_action.conf -d
+```
+
+```text
+patrol: relocalize at (0.98, 0.19)
+relocalize_action: hint (0.98, 0.19)
+patrol: blocked at step 30
+hold_action: obstacle ahead (step 30)
+patrol: relocalize at (1.80, 0.74)
+relocalize_action: hint (1.80, 0.74)
+```
+
+CLI で作るときは `juiz connection create ... --case examples.navigation.Hold` です。
+詳しくは公式サイトの [条件付きデータフロー](https://openjuiz.github.io/ja/guides/conditional-dataflow/) を見てください。
+
 ### OpenCV: juiz_opencv (任意)
 
 カメラ画像の取得・表示・保存を行うサンプルです。OpenCV (と libclang) のインストールが必要なので、`cargo build` の対象からは外しています。
@@ -678,7 +729,7 @@ juiz run dist/talker_listener-0.1.0-x86_64-unknown-linux-gnu.juizapp
 crate-type = ["cdylib"]
 
 [dependencies]
-juiz_sdk = "0.6.0"
+juiz_sdk = "0.7.0"
 ```
 
 ```rust

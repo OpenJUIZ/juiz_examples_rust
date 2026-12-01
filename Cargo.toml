@@ -13,6 +13,8 @@ members = [
     "component/example_control",
     "component/mobile_robot",
     "component/relocalization",
+    "component/navigation_action",
+    "component/navigation_action",
     "component/juiz_opencv",
 ]
 # juiz_opencv は OpenCV のインストールが必要なので、既定のビルド対象から外している。
@@ -30,11 +32,13 @@ default-members = [
     "component/example_control",
     "component/mobile_robot",
     "component/relocalization",
+    "component/navigation_action",
+    "component/navigation_action",
 ]
 
 [workspace.dependencies]
-juiz_sdk = "0.6.0"
-juiz_core = "0.6.0"
-juiz_idl = "0.6.0"
+juiz_sdk = "0.7.0"
+juiz_core = "0.7.0"
+juiz_idl = "0.7.0"
 anyhow = "1"
 
