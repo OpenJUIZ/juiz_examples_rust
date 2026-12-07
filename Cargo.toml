@@ -37,8 +37,8 @@ default-members = [
 ]
 
 [workspace.dependencies]
-juiz_sdk = "0.11.0"
-juiz_core = "0.11.0"
-juiz_idl = "0.11.0"
+juiz_sdk = "0.12.0"
+juiz_core = "0.12.0"
+juiz_idl = "0.12.0"
 anyhow = "1"
 
